@@ -34,6 +34,7 @@ import SalaryModal from '@/components/modals/SalaryModal'
 import EditModal from '@/components/modals/EditModal'
 import InvestmentModal from '@/components/modals/InvestmentModal'
 import CardsModal from '@/components/modals/CardsModal'
+import AnticipateModal from '@/components/modals/AnticipateModal'
 
 // ── Skeleton ────────────────────────────────────────────────
 function Skeleton({ rows = 4 }: { rows?: number }) {
@@ -59,12 +60,13 @@ function Empty({ icon, children, action }: { icon: React.ReactNode; children: Re
 }
 
 // ── Seção agrupada ──────────────────────────────────────────
-function TxSection({ title, icon, items, total, type, history, onEdit, onDelete }: {
+function TxSection({ title, icon, items, total, type, history, onEdit, onDelete, onAnticipate }: {
   title: string; icon?: React.ReactNode; items: Transaction[]; total: number
   type: 'expense' | 'extra'
   history: CategoryHistory
   onEdit: (i: Transaction) => void
   onDelete: (i: Transaction) => void
+  onAnticipate?: (i: Transaction) => void
 }) {
   if (!items.length) return null
   return (
@@ -75,7 +77,7 @@ function TxSection({ title, icon, items, total, type, history, onEdit, onDelete 
       </div>
       <div className="list">
         {items.map(item => (
-          <TransactionItem key={item.id} item={item} type={type} history={history} onEdit={onEdit} onDelete={onDelete} />
+          <TransactionItem key={item.id} item={item} type={type} history={history} onEdit={onEdit} onDelete={onDelete} onAnticipate={onAnticipate} />
         ))}
       </div>
     </section>
@@ -124,6 +126,7 @@ export default function DashboardPage() {
   const [showCards, setShowCards] = useState(false)
   const [editItem, setEditItem] = useState<Transaction | null>(null)
   const [sheet, setSheet] = useState<ActionSheetState | null>(null)
+  const [anticipateItem, setAnticipateItem] = useState<Transaction | null>(null)
 
   const finance = useFinance()
   const { getInvestments, addInvestment, editInvestment, deleteInvestment } = useInvestments()
@@ -289,6 +292,18 @@ export default function DashboardPage() {
     })
   }
 
+  async function handleAnticipate(item: Transaction, count: number) {
+    await toast.promise(finance.anticipateInstallments(item, count), {
+      loading: 'Antecipando…',
+      success: r => r.to === r.tot
+        ? 'Parcelamento quitado!'
+        : `${r.from === r.to ? `Parcela ${r.from}` : `Parcelas ${r.from}–${r.to}`} antecipada${r.from === r.to ? '' : 's'}!`,
+      error: e => e.message,
+    })
+    setAnticipateItem(null)
+    await load()
+  }
+
   async function handleSync() {
     setSyncing(true)
     try {
@@ -394,7 +409,14 @@ export default function DashboardPage() {
     setActiveTab('expenses')
   }
 
-  const sectionProps = { history, onEdit: setEditItem, onDelete: handleDelete }
+  const sectionProps = { history, onEdit: setEditItem, onDelete: handleDelete, onAnticipate: setAnticipateItem }
+
+  // Maior parcela do grupo já presente no mês exibido (considera antecipações anteriores)
+  const anticipateMax = anticipateItem
+    ? Math.max(0, ...data.expenses
+        .filter(e => e.group_id === anticipateItem.group_id)
+        .map(e => Number(e.installment.split('/')[0]) || 0))
+    : 0
 
   return (
     <div className="app" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -448,7 +470,7 @@ export default function DashboardPage() {
                       ) : (
                         <div className="list">
                           {recentAll.map(item => (
-                            <TransactionItem key={item.id} item={item} type={item.type} history={history} onEdit={setEditItem} onDelete={handleDelete} />
+                            <TransactionItem key={item.id} item={item} type={item.type} history={history} onEdit={setEditItem} onDelete={handleDelete} onAnticipate={setAnticipateItem} />
                           ))}
                         </div>
                       )}
@@ -635,6 +657,8 @@ export default function DashboardPage() {
       />
       <CardsModal open={showCards} onClose={() => setShowCards(false)} cards={cards} available={cardsAvailable}
         onSave={handleSaveCard} onDelete={handleDeleteCard} />
+      <AnticipateModal open={!!anticipateItem} onClose={() => setAnticipateItem(null)} item={anticipateItem}
+        currentMax={anticipateMax} onConfirm={handleAnticipate} />
       <ActionSheet sheet={sheet} onClose={() => setSheet(null)} />
     </div>
   )

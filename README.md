@@ -193,6 +193,7 @@ Cada usuário só consegue ler e escrever seus próprios dados.
 - ✅ **Busca** dentro das despesas do mês
 - ✅ **Skeleton loading** e animações de número
 - ✅ **Edição em grupo**: ao editar uma parcela, escolha *só esta*, *esta e as próximas* ou *todas* (o mesmo vale para contas fixas e para exclusão)
+- ✅ **Antecipar parcelas**: pague parcelas futuras no mês atual (ou quite tudo); as restantes são puxadas para frente — ex.: 1/12 + 2/12 em dezembro → janeiro recebe a 3/12
 - ✅ **Cartões com fechamento**: cada compra entra automaticamente no mês da fatura (ex.: Nubank fecha 18 → compra em 05/12 paga em dezembro; Mercado Pago fecha 3 → paga em janeiro)
 - ✅ **Categorização automática** de saídas e entradas por palavras‑chave, aprendendo com as suas escolhas
 - ✅ **Gastos por categoria** e **total por fatura/cartão** no resumo

@@ -247,6 +247,66 @@ export function useFinance() {
     }
   }, [user, groupTargets, updateWhere])
 
+  // ─── ANTECIPAR PARCELAS ────────────────────────────────────
+  /**
+   * Traz as próximas `count` parcelas para o mês do item e puxa as restantes
+   * `count` meses para trás. Ex.: 12x, mês atual com 1/12, antecipar 1 →
+   * este mês fica com 1/12 e 2/12; o próximo mês recebe a 3/12; a última
+   * parcela termina um mês antes. Parcelas que estejam faltando são recriadas.
+   */
+  const anticipateInstallments = useCallback(async (item: Transaction, count: number) => {
+    if (!user) throw new Error('Não autenticado')
+    if (!item.group_id) throw new Error('Lançamento sem grupo de parcelas')
+    const m = item.installment.match(PARCEL_RE)
+    if (!m) throw new Error('Este lançamento não é parcelado')
+    setLoading(true)
+    try {
+      const tot = +m[2]
+      const { data, error } = await supabase
+        .from('transactions').select('*')
+        .eq('user_id', user.id).eq('group_id', item.group_id)
+      if (error) throw error
+      const rows = (data ?? []) as Transaction[]
+
+      // Última parcela que já está neste mês (pode já ter havido antecipação antes)
+      const here = rows.filter(r => r.month === item.month && r.year === item.year)
+      const cur = Math.max(...here.map(r => parcelNum(r.installment) ?? 0), +m[1])
+      const k = Math.min(Math.max(1, Math.floor(count)), tot - cur)
+      if (k <= 0) throw new Error('Não há parcelas futuras para antecipar')
+
+      const byNum = new Map<number, Transaction>()
+      for (const r of rows) {
+        const n = parcelNum(r.installment)
+        if (n !== null && !byNum.has(n)) byNum.set(n, r)
+      }
+
+      const toInsert: Row[] = []
+      const updates: Promise<void>[] = []
+      for (let n = cur + 1; n <= tot; n++) {
+        const target = n <= cur + k
+          ? { month: item.month, year: item.year }
+          : addMonths(item.month, item.year, n - cur - k)
+        const r = byNum.get(n)
+        if (r) {
+          if (r.month !== target.month || r.year !== target.year) updates.push(updateWhere(target, [r.id]))
+        } else {
+          toInsert.push({
+            user_id: user.id, group_id: item.group_id,
+            description: item.description, bank: item.bank,
+            installment: `${n}/${tot}`, amount: item.amount,
+            type: 'expense', ...target,
+            transaction_date: item.transaction_date, category: item.category,
+          })
+        }
+      }
+      await Promise.all(updates)
+      await insertRows(toInsert)
+      return { from: cur + 1, to: cur + k, tot }
+    } finally {
+      setLoading(false)
+    }
+  }, [user, updateWhere, insertRows])
+
   // ─── DELETE TRANSACTION ────────────────────────────────────
   const deleteTransaction = useCallback(async (item: Transaction, scope: GroupScope = 'one') => {
     if (!user) throw new Error('Não autenticado')
@@ -341,6 +401,11 @@ export function useFinance() {
       const existingKeys = new Set(
         rows.map(r => `${r.group_id}|${r.installment.toLowerCase()}|${r.year}-${r.month}`)
       )
+      // Cada parcela (ex.: 2/12) existe uma única vez no grupo, em qualquer mês —
+      // assim parcelas antecipadas não são recriadas no mês original
+      const parcelKeys = new Set(
+        rows.filter(r => PARCEL_RE.test(r.installment)).map(r => `${r.group_id}|${r.installment}`)
+      )
       const toInsert: Row[] = []
 
       const monthSet = new Set<string>()
@@ -374,7 +439,15 @@ export function useFinance() {
         }
       }
 
-      for (const row of rows) {
+      // Propaga a partir da parcela mais adiantada de cada grupo
+      const lastParcel = new Map<string, Transaction>()
+      for (const r of rows) {
+        if (!r.group_id || !PARCEL_RE.test(r.installment)) continue
+        const prev = lastParcel.get(r.group_id)
+        if (!prev || (parcelNum(r.installment) ?? 0) > (parcelNum(prev.installment) ?? 0)) lastParcel.set(r.group_id, r)
+      }
+
+      for (const row of lastParcel.values()) {
         const parcelMatch = row.installment.match(PARCEL_RE)
         if (!parcelMatch || !row.group_id) continue
         const curr = +parcelMatch[1]
@@ -382,10 +455,10 @@ export function useFinance() {
         for (let i = curr + 1; i <= tot; i++) {
           const { month: m, year: y } = addMonths(row.month, row.year, i - curr)
           const instStr = `${i}/${tot}`
-          const key = `${row.group_id}|${instStr}|${y}-${m}`
-          if (existingKeys.has(key)) continue
+          const key = `${row.group_id}|${instStr}`
+          if (parcelKeys.has(key)) continue
           if (!monthSet.has(`${y}-${m}`)) continue
-          existingKeys.add(key)
+          parcelKeys.add(key)
           toInsert.push({
             user_id: user.id, group_id: row.group_id,
             description: row.description, bank: row.bank,
@@ -411,6 +484,7 @@ export function useFinance() {
     addExtra,
     editTransaction,
     deleteTransaction,
+    anticipateInstallments,
     recategorize,
     updateSalary,
     forceSync,
