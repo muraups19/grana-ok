@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Pencil, Trash2, Repeat } from 'lucide-react'
+import { ChevronRight, Pencil, Trash2, Repeat, FastForward } from 'lucide-react'
 import type { Transaction } from '@/types'
 import { fmtBRL, isoToBR } from '@/lib/utils'
 import { getCategory, type CategoryHistory } from '@/lib/categories'
@@ -12,9 +12,10 @@ interface Props {
   history?: CategoryHistory
   onEdit?: (item: Transaction) => void
   onDelete?: (item: Transaction) => void
+  onAnticipate?: (item: Transaction) => void
 }
 
-export default function TransactionItem({ item, type, history, onEdit, onDelete }: Props) {
+export default function TransactionItem({ item, type, history, onEdit, onDelete, onAnticipate }: Props) {
   const [expanded, setExpanded] = useState(false)
 
   const isFixo    = item.installment.toLowerCase() === 'fixo'
@@ -57,6 +58,11 @@ export default function TransactionItem({ item, type, history, onEdit, onDelete 
             {isParcela && <><dt>Parcela</dt><dd className="num">{item.installment}</dd></>}
             {isFixo && <><dt>Recorrência</dt><dd>Todo mês</dd></>}
           </dl>
+          {isParcela && onAnticipate && item.group_id && (
+            <button className="btn btn-ghost btn-sm" style={{ width: '100%', marginBottom: 8, color: 'var(--tint)' }} onClick={() => onAnticipate(item)}>
+              <FastForward size={14} /> Antecipar parcelas
+            </button>
+          )}
           <div className="row-actions">
             {onEdit && (
               <button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onEdit(item)}>
