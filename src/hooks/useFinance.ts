@@ -355,6 +355,54 @@ export function useFinance() {
     }
   }, [user, updateWhere])
 
+  // ─── SALDO ACUMULADO ───────────────────────────────────────
+  /**
+   * Soma o que sobrou (salário + extras − despesas) em cada mês desde
+   * `startNum` (YYYYMM) até o mês anterior ao informado. Esse valor entra como
+   * "saldo anterior" do mês. Sobras negativas também são carregadas.
+   */
+  const getCarryOver = useCallback(async (month: number, year: number, startNum: number): Promise<number> => {
+    if (!user) return 0
+    const target = dateNum(month, year)
+    if (!startNum || startNum >= target) return 0
+    const startYear = Math.floor(startNum / 100)
+
+    const [txRes, salRes] = await Promise.all([
+      supabase
+        .from('transactions')
+        .select('month, year, amount, type')
+        .eq('user_id', user.id)
+        .gte('year', startYear)
+        .lte('year', year)
+        .limit(20000),
+      supabase
+        .from('salary_rules')
+        .select('date_num, amount')
+        .eq('user_id', user.id)
+        .lt('date_num', target)
+        .order('date_num', { ascending: true }),
+    ])
+    if (txRes.error) throw txRes.error
+
+    let total = 0
+    for (const t of (txRes.data ?? []) as { month: number; year: number; amount: number; type: string }[]) {
+      const n = dateNum(t.month, t.year)
+      if (n < startNum || n >= target) continue
+      total += t.type === 'extra' ? Number(t.amount) : -Number(t.amount)
+    }
+
+    // Salário de cada mês = regra mais recente com date_num <= mês
+    const rules = (salRes.data ?? []) as { date_num: number; amount: number }[]
+    for (let n = startNum; n < target; ) {
+      let sal = 0
+      for (const r of rules) { if (r.date_num <= n) sal = Number(r.amount); else break }
+      total += sal
+      const y = Math.floor(n / 100), m = n % 100
+      n = m === 12 ? (y + 1) * 100 + 1 : n + 1
+    }
+    return Math.round(total * 100) / 100
+  }, [user])
+
   // ─── UPDATE SALARY ─────────────────────────────────────────
   const updateSalary = useCallback(async (amount: number, month: number, year: number) => {
     if (!user) throw new Error('Não autenticado')
@@ -479,6 +527,7 @@ export function useFinance() {
   return {
     loading,
     getMonthData,
+    getCarryOver,
     getCategoryHistory,
     addExpense,
     addExtra,

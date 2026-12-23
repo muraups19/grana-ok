@@ -44,6 +44,10 @@ export interface UserProfile {
   id: string
   email: string
   name: string
+  /** Saldo acumulado: a sobra de cada mês passa para o seguinte */
+  carry_over?: boolean
+  /** YYYYMM a partir do qual o saldo acumula */
+  carry_start?: number | null
 }
 
 export interface MonthData {

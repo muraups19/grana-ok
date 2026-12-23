@@ -95,3 +95,15 @@ export function dateToISO(d: Date): string {
 export function dayMonth(d: Date): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
+
+/**
+ * Recursos liberados por e-mail. Defina VITE_CARRYOVER_EMAILS (separados por
+ * vírgula) para mostrar a opção "Saldo acumulado" só a essas contas.
+ * Sem a variável, a opção aparece para todos (desligada por padrão).
+ */
+export function canUseCarryOver(email: string | null | undefined): boolean {
+  const raw = (import.meta.env.VITE_CARRYOVER_EMAILS as string | undefined) ?? ''
+  const list = raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+  if (!list.length) return true
+  return !!email && list.includes(email.trim().toLowerCase())
+}

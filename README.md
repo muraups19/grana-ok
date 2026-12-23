@@ -41,6 +41,7 @@ Cada usuário tem seus próprios dados, isolados por RLS no banco.
 Se você já usava o app, rode também, na ordem, os arquivos de `supabase/migrations/`:
 - `002_investments.sql` — aba de investimentos
 - `003_cards_categories.sql` — **cartões com dia de fechamento/vencimento** e **categorias**
+- `004_carry_over.sql` — **saldo acumulado** entre meses
 
 > Sem a migração 003 o app continua funcionando, mas sem cartões e sem salvar categorias.
 
@@ -193,6 +194,7 @@ Cada usuário só consegue ler e escrever seus próprios dados.
 - ✅ **Busca** dentro das despesas do mês
 - ✅ **Skeleton loading** e animações de número
 - ✅ **Edição em grupo**: ao editar uma parcela, escolha *só esta*, *esta e as próximas* ou *todas* (o mesmo vale para contas fixas e para exclusão)
+- ✅ **Saldo acumulado** (opcional, em Ajustes): a sobra de um mês entra no seguinte. Para liberar só para certas contas, defina `VITE_CARRYOVER_EMAILS` com os e-mails separados por vírgula
 - ✅ **Antecipar parcelas**: pague parcelas futuras no mês atual (ou quite tudo); as restantes são puxadas para frente — ex.: 1/12 + 2/12 em dezembro → janeiro recebe a 3/12
 - ✅ **Cartões com fechamento**: cada compra entra automaticamente no mês da fatura (ex.: Nubank fecha 18 → compra em 05/12 paga em dezembro; Mercado Pago fecha 3 → paga em janeiro)
 - ✅ **Categorização automática** de saídas e entradas por palavras‑chave, aprendendo com as suas escolhas

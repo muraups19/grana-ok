@@ -33,10 +33,13 @@ interface Props {
   extras: number
   fixed: number
   installments: number
+  /** Saldo trazido dos meses anteriores (null = recurso desligado) */
+  carry?: number | null
 }
 
-export default function SummaryCards({ monthLabel, salary, expenses, extras, fixed, installments }: Props) {
-  const totalIncome = salary + extras
+export default function SummaryCards({ monthLabel, salary, expenses, extras, fixed, installments, carry }: Props) {
+  const carried = carry ?? 0
+  const totalIncome = salary + extras + carried
   const balance     = totalIncome - expenses
   const pct         = totalIncome > 0 ? clamp((expenses / totalIncome) * 100, 0, 100) : (expenses > 0 ? 100 : 0)
   const fillClass   = pct >= 100 ? 'danger' : pct >= 80 ? 'warn' : ''
@@ -48,7 +51,13 @@ export default function SummaryCards({ monthLabel, salary, expenses, extras, fix
           <span className="hero-label">Disponível em {monthLabel}</span>
           <span className="hero-chip num">{Math.round(pct)}% usado</span>
         </div>
-        <div className="hero-value num"><AnimatedValue value={balance} /></div>
+        <div className="hero-value num" style={carry != null ? { marginBottom: 6 } : undefined}><AnimatedValue value={balance} /></div>
+        {carry != null && (
+          <div className="hero-label num" style={{ fontSize: 13, marginBottom: 14 }}>
+            {carried >= 0 ? 'Inclui ' : 'Desconta '}
+            <strong style={{ color: 'var(--hero-ink)' }}>{fmtBRL(Math.abs(carried))}</strong> de saldo dos meses anteriores
+          </div>
+        )}
         <div className="progress-track" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
           <div className={`progress-fill ${fillClass}`} style={{ width: `${pct}%` }} />
         </div>
