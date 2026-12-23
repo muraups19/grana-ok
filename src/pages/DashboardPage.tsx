@@ -573,7 +573,7 @@ export default function DashboardPage() {
                       <div className="hero-value num">{fmtBRL(data.salary)}</div>
                       <div className="hero-glass-row">
                         <div className="hero-glass-cell"><span>Extras</span><strong className="num">{fmtBRL(totalExtras)}</strong></div>
-                        <div className="hero-glass-cell"><span>{carryEnabled ? 'Total com saldo anterior' : 'Total do mês'}</span><strong className="num">{fmtBRL(data.salary + totalExtras + (carryEnabled ? (carry ?? 0) : 0))}</strong></div>
+                        <div className="hero-glass-cell"><span>Total do mês</span><strong className="num">{fmtBRL(data.salary + totalExtras)}</strong></div>
                       </div>
                     </section>
                     <div style={{ display: 'flex', gap: 10 }}>
@@ -676,7 +676,7 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <p className="hint" style={{ margin: '8px 16px 0' }}>
-                    Ex.: entrou R$ 2.000 e saiu R$ 500 → no mês seguinte você começa com R$ 1.500, somados às novas entradas.
+                    Ex.: sobrou R$ 1.500 em um mês → o disponível do mês seguinte soma esses R$ 1.500. Entradas e saídas continuam mostrando só o próprio mês.
                     {carryEnabled && carry != null && <> Saldo trazido para {MONTHS[month - 1]}/{year}: <strong className="num">{fmtBRL(carry)}</strong>.</>}
                   </p>
 

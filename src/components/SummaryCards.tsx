@@ -39,8 +39,9 @@ interface Props {
 
 export default function SummaryCards({ monthLabel, salary, expenses, extras, fixed, installments, carry }: Props) {
   const carried = carry ?? 0
-  const totalIncome = salary + extras + carried
-  const balance     = totalIncome - expenses
+  // Entradas e saídas mostram só o mês; o saldo anterior entra apenas no disponível
+  const totalIncome = salary + extras
+  const balance     = totalIncome - expenses + carried
   const pct         = totalIncome > 0 ? clamp((expenses / totalIncome) * 100, 0, 100) : (expenses > 0 ? 100 : 0)
   const fillClass   = pct >= 100 ? 'danger' : pct >= 80 ? 'warn' : ''
 
