@@ -14,7 +14,7 @@ import type {
   Transaction, MonthData, AddExpensePayload, AddExtraPayload, EditPayload, GroupScope,
   Investment, AddInvestmentPayload, EditInvestmentPayload, Card, CardPayload,
 } from '@/types'
-import { fmtBRL, MONTHS, MONTHS_FULL, initials, dateNum, canUseCarryOver } from '@/lib/utils'
+import { fmtBRL, MONTHS, MONTHS_FULL, initials, dateNum } from '@/lib/utils'
 import { getCategory, type CategoryHistory } from '@/lib/categories'
 import { findCard } from '@/lib/billing'
 
@@ -170,7 +170,7 @@ export default function DashboardPage() {
   useEffect(() => { loadCards() }, [loadCards])
 
   // ── Saldo acumulado (opção por usuário) ──────────────────
-  const carryEnabled = !!profile?.carry_over && canUseCarryOver(profile?.email)
+  const carryEnabled = !!profile?.carry_over
   const carryStart = profile?.carry_start ?? null
   const [carry, setCarry] = useState<number | null>(null)
   useEffect(() => {
@@ -653,36 +653,32 @@ export default function DashboardPage() {
                     A categorização aprende com você: ao mudar a categoria de um lançamento, compras com a mesma descrição passam a usar a sua escolha.
                   </p>
 
-                  {canUseCarryOver(profile?.email) && (
-                    <>
-                      <div className="list-header">Saldo</div>
-                      <div className="list">
-                        <div className="row" style={{ cursor: 'default', minHeight: 56 }}>
-                          <div className="row-icon" style={{ background: '#30B0C7', width: 30, height: 30, borderRadius: 8 }}><Wallet size={17} /></div>
-                          <div className="row-body">
-                            <div className="row-title" style={{ fontWeight: 500 }}>Saldo acumulado</div>
-                            <div className="row-sub" style={{ whiteSpace: 'normal' }}>A sobra de cada mês entra no mês seguinte</div>
-                          </div>
-                          <button className="switch" role="switch" aria-checked={!!profile?.carry_over} aria-label="Saldo acumulado"
-                            onClick={() => toggleCarry(!profile?.carry_over)} />
-                        </div>
-                        {profile?.carry_over && (
-                          <div className="row" style={{ cursor: 'default', minHeight: 56 }}>
-                            <div className="row-body" style={{ paddingLeft: 42 }}>
-                              <div className="row-title" style={{ fontWeight: 500 }}>Desde</div>
-                            </div>
-                            <input type="month" className="form-control" style={{ width: 170, flexShrink: 0, minHeight: 38, padding: '6px 10px', fontSize: 15 }}
-                              value={carryStart ? `${Math.floor(carryStart / 100)}-${String(carryStart % 100).padStart(2, '0')}` : ''}
-                              onChange={e => changeCarryStart(e.target.value)} />
-                          </div>
-                        )}
+                  <div className="list-header">Saldo</div>
+                  <div className="list">
+                    <div className="row" style={{ cursor: 'default', minHeight: 56 }}>
+                      <div className="row-icon" style={{ background: '#30B0C7', width: 30, height: 30, borderRadius: 8 }}><Wallet size={17} /></div>
+                      <div className="row-body">
+                        <div className="row-title" style={{ fontWeight: 500 }}>Saldo acumulado</div>
+                        <div className="row-sub" style={{ whiteSpace: 'normal' }}>A sobra de cada mês entra no mês seguinte</div>
                       </div>
-                      <p className="hint" style={{ margin: '8px 16px 0' }}>
-                        Ex.: entrou R$ 2.000 e saiu R$ 500 → no mês seguinte você começa com R$ 1.500, somados às novas entradas.
-                        {carryEnabled && carry != null && <> Saldo trazido para {MONTHS[month - 1]}/{year}: <strong className="num">{fmtBRL(carry)}</strong>.</>}
-                      </p>
-                    </>
-                  )}
+                      <button className="switch" role="switch" aria-checked={!!profile?.carry_over} aria-label="Saldo acumulado"
+                        onClick={() => toggleCarry(!profile?.carry_over)} />
+                    </div>
+                    {profile?.carry_over && (
+                      <div className="row" style={{ cursor: 'default', minHeight: 56 }}>
+                        <div className="row-body" style={{ paddingLeft: 42 }}>
+                          <div className="row-title" style={{ fontWeight: 500 }}>Desde</div>
+                        </div>
+                        <input type="month" className="form-control" style={{ width: 170, flexShrink: 0, minHeight: 38, padding: '6px 10px', fontSize: 15 }}
+                          value={carryStart ? `${Math.floor(carryStart / 100)}-${String(carryStart % 100).padStart(2, '0')}` : ''}
+                          onChange={e => changeCarryStart(e.target.value)} />
+                      </div>
+                    )}
+                  </div>
+                  <p className="hint" style={{ margin: '8px 16px 0' }}>
+                    Ex.: entrou R$ 2.000 e saiu R$ 500 → no mês seguinte você começa com R$ 1.500, somados às novas entradas.
+                    {carryEnabled && carry != null && <> Saldo trazido para {MONTHS[month - 1]}/{year}: <strong className="num">{fmtBRL(carry)}</strong>.</>}
+                  </p>
 
                   <div className="list-header">Conta</div>
                   <div className="list">
