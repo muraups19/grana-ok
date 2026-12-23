@@ -12,6 +12,8 @@ interface AuthCtx {
   loading: boolean
   signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
+  /** Atualiza campos do perfil (ex.: preferências) e o estado local */
+  updateProfile: (patch: Partial<UserProfile>) => Promise<void>
 }
 
 const AuthContext = createContext<AuthCtx>({} as AuthCtx)
@@ -65,8 +67,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }
 
+  async function updateProfile(patch: Partial<UserProfile>) {
+    if (!user) throw new Error('Não autenticado')
+    const { error } = await supabase.from('profiles').update(patch).eq('id', user.id)
+    if (error) {
+      if (/carry_|column|schema cache/i.test(error.message ?? '')) {
+        throw new Error('Execute a migração 004_carry_over.sql no Supabase para usar esta opção.')
+      }
+      throw error
+    }
+    setProfile(p => (p ? { ...p, ...patch } : p))
+  }
+
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, signInWithGoogle, signOut, updateProfile }}>
       {children}
     </AuthContext.Provider>
   )

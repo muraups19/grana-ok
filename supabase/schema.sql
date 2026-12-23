@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id         UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   email      TEXT,
   name       TEXT,
+  carry_over  BOOLEAN NOT NULL DEFAULT FALSE,  -- saldo acumulado entre meses
+  carry_start INTEGER,                         -- YYYYMM em que o acúmulo começa
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
